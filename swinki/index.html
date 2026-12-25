@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bitwa świnek morskich</title>
+<meta name="description" content="Wesoła gra dla dzieci: dwie świnki morskie przepychają się na poduszce. Nikomu nic się nie dzieje, przegrana ląduje w sianie.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#3a2418;--coral:#ef5a3c;--teal:#12857f;--cream:#fff8e4}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden}
+body{background:#e9b63f;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer}[hidden]{display:none!important}
+:focus-visible{outline:4px solid #2458c9;outline-offset:2px}h1:focus-visible{outline:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;inset:max(8px,env(safe-area-inset-top)) 10px auto;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;pointer-events:none;max-width:760px;margin:auto}
+.sc{background:var(--cream);border-radius:16px;padding:5px 11px;line-height:1.2;min-height:50px;overflow:hidden}.sc:last-child{text-align:right}
+.sc b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc svg{width:20px;height:20px}.sc .off{opacity:.18}
+#menu{pointer-events:auto;min-height:46px;border-radius:16px;background:var(--ink);color:#fff;padding:0 13px;font-weight:800;font-size:15px}
+.ram{position:absolute;width:104px;height:104px;border-radius:50%;background:var(--coral);color:#fff;font:400 23px/1 "Lilita One",Nunito,sans-serif;box-shadow:0 7px 0 #a8331b;touch-action:none}
+.ram.wait{background:#a98d7e;box-shadow:0 7px 0 #7c6457}.ram.down{transform:translateY(5px)}
+#r1{right:20px;bottom:max(24px,env(safe-area-inset-bottom))}#r2{left:20px;top:76px;rotate:180deg;background:#2458c9;box-shadow:0 -7px 0 #163a8a}#r2.wait{background:#a98d7e;box-shadow:0 -7px 0 #7c6457}
+#panel{position:absolute;inset:0;overflow-y:auto;background:#12857ff2;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:20px 18px;text-align:center;touch-action:pan-y}
+h1{font:400 clamp(40px,11.5vw,68px)/.98 "Lilita One",Nunito,sans-serif;color:#ffe066;margin:0;text-wrap:balance}
+#panel p{margin:0;max-width:31em;font-size:18px}
+#show{position:static;width:min(270px,64vw);height:auto;aspect-ratio:270/150}
+.pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}.pick button{width:50px;height:50px;border-radius:15px;background:#0b625d;border:4px solid transparent;padding:0;font-weight:800;font-size:14px;color:#fff}
+.pick.hat button{width:auto;padding:0 12px}.pick button[aria-pressed=true]{border-color:#ffe066}.pick button:disabled{opacity:.4;cursor:default}
+#nm{min-height:48px;border-radius:14px;border:0;background:var(--cream);text-align:center;font-size:17px;font-weight:800;width:min(260px,80vw);user-select:text;-webkit-user-select:text}
+.acts{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:6px 0 10px}
+.go{background:var(--coral);color:#fff;font:400 24px/1 "Lilita One",Nunito,sans-serif;border-radius:18px;min-height:60px;padding:0 28px;box-shadow:0 6px 0 #a8331b}.go.b{background:#2458c9;box-shadow:0 6px 0 #163a8a}.go:active{transform:translateY(5px);box-shadow:none}
+</style></head><body>
+<canvas id="cv" aria-label="Poduszka, na której przepychają się dwie świnki"></canvas>
+<div id="hud"><div class="sc"><b id="n0"></b><span id="s0"></span></div><button id="menu">Menu</button><div class="sc"><b id="n1"></b><span id="s1"></span></div></div>
+<button class="ram" id="r1">Taran!</button><button class="ram" id="r2" hidden>Taran!</button>
+<div id="panel"></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv');let c=cv.getContext('2d');const main=c;
+const PC={},P=(d,f,s,w=3)=>{const p=PC[d]??=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.strokeStyle=s;c.lineWidth=w;c.lineCap=c.lineJoin='round';c.stroke(p)}};
+const E=(x,y,a,b,f,s,w=3)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,7);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=w;c.stroke()}};
+const at=(x,y,fn,sx=1,sy=sx,r=0)=>{c.save();c.translate(x,y);c.rotate(r);c.scale(sx,sy);fn();c.restore()};
+const COAT=[['#c97a38','#fff4e0','#8f4f1d'],['#40343f','#fff8f0','#231a24'],['#f3dfb6','#c97a38','#c9ab74'],['#8e93a3','#ffffff','#5e6373']];
+const HAT=['Bez czapki','Kokarda','Wiadro','Skarpeta','Kask','Korona'];
+const hats=[()=>{},()=>{P('M14-56L-4-68V-46zM14-56L32-68V-46z','#ef3f7a');E(14,-56,5,5,'#a81d50')},()=>{P('M-4-50L0-82H30L34-50z','#5fa8d8');P('M-4-54Q15-44 34-54',0,'#2c6c9c',4);P('M0-80Q15-100 30-80',0,'#5e6373',3)},()=>{P('M-4-50Q-8-78 14-80 34-80 40-66L58-62Q62-50 50-48L36-52z','#e5432f');P('M4-66L36-70M2-58L38-62',0,'#fff',4)},()=>{P('M-8-48Q-6-80 16-80T40-48z','#ffcf24');P('M-12-48H46',0,'#d99a00',6);P('M16-79V-52',0,'#d99a00',4)},()=>{P('M-6-50L-10-80 6-66 15-86 25-66 40-80 36-50z','#ffcf24','#d99a00',3);E(15,-60,4,4,'#e5432f')}];
+// świnka z profilu, zwrócona w prawo, łapki na wysokości zera
+function pig(k,hat,t=0,run=0,o={}){const[a,b,d]=COAT[k];for(let q=0;q<4;q++)E([-26,-12,18,30][q]+Math.sin(t*18+q*1.7)*5*run,-2-Math.max(0,Math.cos(t*18+q*1.7))*4*run,8,5,'#f2a38f');
+ const body='M-43-10Q-52-50-14-53 10-62 28-51 50-42 50-24 49-8 34-5L-30-3Q-41-3-43-10z';P(body,a);c.save();c.clip(PC[body]);P('M-12-70H12Q2-30 14 4H-16Q-6-30-12-70z',b);P('M36-70Q28-30 40 0H60V-60z',b);c.globalAlpha=.16;E(-4,2,60,14,'#000');c.restore();
+ P('M-40-24l-7-3M-36-36l-7-5M-28-46l-5-7M-14-52l-2-8M2-55l1-7',0,a,5);P('M6-50Q2-70 16-68 26-60 20-46z',d);P('M10-52Q9-64 16-62 21-57 17-49z','#f2a38f');
+ E(34,-19,7,5,'#f7a59a');if(o.dizzy){E(32,-34,9,9,'#fff');P('M32-34q3-3 3 1t-6 2-1-9 10 2-3 10',0,'#1b1218',2.200)}else{E(32,-34,6.500,7,'#1b1218');E(34,-37,2.300,2.300,'#fff')}
+ if(o.mad)P('M23-45L38-41',0,'#1b1218',4);E(49,-28,4,3.500,'#e8756b');P('M42-20q4 5 8 0',0,'#3a2418',2.500);if(o.eat)P(`M46-18l${20+Math.sin(t*14)*4}-7M46-18l22 5`,0,'#d8a01e',3.500);else P('M44-19h6v5h-6z','#fff');
+ hats[hat]?.();if(o.hay)P('M-2-54l-14-14M6-56l0-18M14-54l14-15M22-52l20-8M-8-52l-18-5',0,'#d8a01e',4)}
+const FOOD={ogorek:{n:'Ogórek: wielka świnka!',c:'#4caf50',d(){at(0,0,()=>{E(0,0,20,9,'#3f9a45');P('M-12-3H-6M0 3H6M9-3H14',0,'#a9e08a',3)},1,1,-.5)}},groch:{n:'Groch: turbo-bąki!',c:'#8bc34a',d(){at(0,0,()=>{P('M-22 0Q0-18 22 0 0 18-22 0z','#6bab35');for(const x of[-10,0,10])E(x,0,5.500,5.500,'#b9e86a')},1,1,.4)}},papryka:{n:'Papryka: szybkie łapki!',c:'#ef3f2c',d(){P('M-15-8Q-18 18 0 17 18 18 15-8 8-15 0-9-8-15-15-8z','#ef3f2c');P('M0-10q0-9 7-11',0,'#3f9a45',5)}},salata:{n:'Sałata: lepkie łapki!',c:'#7ac74f',d(){for(let q=0;q<6;q++)E(Math.cos(q*1.05)*10,Math.sin(q*1.05)*8,10,9,q%2?'#7ac74f':'#a5e06f');E(0,0,7,6,'#d8f5a2')}}};
+const FOE=[{n:'Kluska',k:2,h:0,sp:.6,m:.9,r:32,d:.5,s:'Kluska jeszcze nie do końca wstała. Dobry przeciwnik na rozgrzewkę.'},{n:'Pulpet',k:0,h:2,sp:.62,m:1.5,r:40,d:.9,s:'Pulpet zjadł śniadanie. Swoje i cudze. Trudno go ruszyć z miejsca.'},{n:'Rakieta',k:3,h:4,sp:1.02,m:.8,r:31,d:1.6,s:'Rakieta jest bardzo szybka. Czasem tak szybka, że sama wypada.'},{n:'Hrabina Bobek',k:1,h:1,sp:.88,m:1.05,r:35,d:2.3,s:'Hrabina nigdy nie przeprasza i zostawia bobki na dywanie.'},{n:'Król Ogór',k:2,h:5,sp:.75,m:1.3,r:41,d:1.15,s:'Król Ogór zjada trzy ogórki dziennie i nie oddaje poduszki nikomu.'}];
+const FALL=['ląduje w sianie. I od razu je zjada.','mówi: „KWIK!”. To znaczy: jeszcze raz!','znalazła w sianie marchewkę. Kto tu wygrał?','udaje, że sama tak chciała.','robi fikołka i prosi o oklaski.'];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('swinki-'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('swinki-'+k,JSON.stringify(v))}catch{}};
+let me=Object.assign({k:0,h:0,n:''},load('ja',{})),lvl=Math.min(4,Math.max(0,load('poziom',0)|0)),open=Math.min(5,Math.max(0,load('czapki',0)|0));if(!COAT[me.k])me.k=0;if(me.h>open)me.h=0;me.n=String(me.n||'');
+let ac;const snd=(f,to,l,ty='sine',v=.15,a=0)=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();const t=ac.currentTime+a,o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+l);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+l)}catch{}};
+const kwik=(p=1)=>{snd(850*p,1750*p,.13);snd(1000*p,2100*p,.17,'sine',.15,.14)},fart=()=>{for(let q=0;q<5;q++)snd(95-q*6+Math.random()*20,55,.09,'sawtooth',.13,q*.07)},bump=()=>snd(170,60,.16,'triangle',.3),tune=()=>[523,659,784,1047].forEach((f,i)=>snd(f,f,.24,'triangle',.18,i*.12));
+let W=400,H=700,k=1,T=0,G=null,shakeT=0;const Y=.74,CY=()=>H*.5,dist=(x,y)=>Math.hypot(x,y);
+const size=()=>{const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);k=Math.min(w/400,h/600);W=w/k;H=h/k;cv.width=w*d;cv.height=h*d;main.setTransform(k*d,0,0,k*d,0,0)};
+const mk=(x,o)=>({x,y:0,z:0,vx:0,vy:0,vz:0,f:x<0?1:-1,r:34,m:1,sp:1,cd:0,dash:0,pow:'',pt:0,out:0,ax:0,ay:0,run:0,...o});
+const CAR='<svg viewBox="0 0 24 24" class="@"><path d="M4 21Q4 10 11 7l6 6Q14 20 4 21z" fill="#f47c20"/><path d="M13 9l2-7M14 10l7-5M14 10l8 0" stroke="#3f9a45" stroke-width="3" stroke-linecap="round"/></svg>';
+const hud=()=>[0,1].forEach(i=>{$('n'+i).textContent=G.p[i].n;$('s'+i).innerHTML=[0,1,2].map(q=>CAR.replace('@',q<G.sc[i]?'':'off')).join('')});
+const myName=()=>me.n.trim()||'Twoja świnka';
+function round(){const f=G.foe,a=mk(-90,{n:G.two?(me.n.trim()||'Gracz na dole'):myName(),k:me.k,h:me.h}),b=G.two?mk(90,{n:'Gracz u góry',k:(me.k+1)%4,h:0}):mk(90,{n:f.n,k:f.k,h:f.h,m:f.m,r:f.r,sp:f.sp,ai:f});
+ if(G.two){a.x=b.x=0;a.y=95;b.y=-95}for(const q of[a,b])q.r0=q.r,q.m0=q.m;
+ Object.assign(G,{p:[a,b],R:176,t:0,go:2.4,food:[],nf:3.5,over:0,msg:'',bits:[],n3:3});hud()}
+function begin(two){G={two,foe:FOE[lvl],sc:[0,0],bits:[]};$('panel').hidden=true;$('hud').hidden=$('r1').hidden=false;$('r2').hidden=!two;round()}
+const puff=(x,y,z,cs,n=12,s=1)=>{for(let q=0;q<n;q++)G.bits.push({x,y,z,vx:(Math.random()-.5)*260*s,vy:(Math.random()-.5)*200*s,vz:Math.random()*220*s,l:.8,c:cs[q%cs.length],s:3+Math.random()*5})};
+const ram=i=>{const p=G?.p?.[i];if(!p||G.go>0||G.over||p.out||p.cd>0)return;let x=p.ax,y=p.ay,d=dist(x,y);if(d<.2){const o=G.p[1-i];x=o.x-p.x;y=o.y-p.y;d=dist(x,y)||1}p.vx+=x/d*390;p.vy+=y/d*390;p.dash=.34;p.cd=p.pow==='groch'?.45:1.5;if(p.pow==='groch'){fart();for(let q=0;q<9;q++)G.bits.push({x:p.x-x/d*30,y:p.y-y/d*30,z:14,vx:-x/d*120+(Math.random()-.5)*90,vy:-y/d*120+(Math.random()-.5)*90,vz:30,l:1.1,c:'#a8cf4a',s:9,gas:1})}else snd(300,700,.12,'triangle',.12)};
+function ai(p,o,dt){const f=p.ai,d=dist(p.x,p.y),dx=o.x-p.x,dy=o.y-p.y,l=dist(dx,dy)||1;let tx=o.x*.82,ty=o.y*.82;if(l<95){tx=o.x;ty=o.y}
+ const fd=G.food[0];if(fd&&dist(fd.x-p.x,fd.y-p.y)<l*.8){tx=fd.x;ty=fd.y}if(d>G.R*.7&&(p.x*p.vx+p.y*p.vy>0||d>G.R*.85)){tx=ty=0}
+ const w=Math.sin(T*2.3+f.r)*(f.sp<.7?.55:.2),a=Math.atan2(ty-p.y,tx-p.x)+w;p.ax=Math.cos(a);p.ay=Math.sin(a);
+ if(l<125&&d<G.R*.82&&(p.ax*dx+p.ay*dy)/l>.88&&Math.random()<f.d*dt)ram(1)}
+function step(dt){if(G.go>0){const b=Math.ceil(G.go/.8);G.go-=dt;if(b!==G.n3){G.n3=b;snd(440,440,.1,'square',.06)}if(G.go<=0)kwik();return}
+ G.t+=dt;if(!G.over&&G.t>14)G.R=Math.max(112,G.R-dt*3.2);const[a,b]=G.p;if(b.ai&&!b.out&&!G.over)ai(b,a,dt);
+ if(!G.over&&(G.nf-=dt)<=0&&G.food.length<2){const an=Math.random()*6.28,r=Math.random()*G.R*.6;G.food.push({k:Object.keys(FOOD)[Math.floor(Math.random()*4)],x:Math.cos(an)*r,y:Math.sin(an)*r,z:260});G.nf=4+Math.random()*2}
+ for(const f of G.food){f.z=Math.max(0,f.z-330*dt);for(const p of G.p)if(!p.out&&!f.g&&f.z<20&&dist(f.x-p.x,f.y-p.y)<p.r+16){f.g=1;p.pow=f.k;p.pt=6;p.cd=0;G.msg=FOOD[f.k].n;G.mt=1.7;kwik(1.2);puff(f.x,f.y,10,[FOOD[f.k].c,'#fff'],10)}}G.food=G.food.filter(f=>!f.g&&dist(f.x,f.y)<G.R);
+ for(const p of G.p){if(p.pt>0&&(p.pt-=dt)<=0)p.pow='';const big=p.pow==='ogorek';p.r+=((big?p.r0*1.4:p.r0)-p.r)*Math.min(1,dt*7);p.m=p.m0*(big?2.1:p.pow==='salata'?2.6:1);p.cd-=dt;p.dash-=dt;
+  if(p.out){p.z+=p.vz*dt;p.vz-=900*dt;if(!p.hay){const q=Math.min(1,dt*9),lx=W/2-46;p.x+=(Math.max(-lx,Math.min(lx,p.x))-p.x)*q;p.y+=((p.y<0?-(G.R+118):G.R+52)-p.y)*q}if(p.z<-44&&!p.hay){p.z=-44;p.hay=1;p.vx=p.vy=0;puff(p.x,p.y,-40,['#ffe08a','#d8a01e','#fff3c4'],26);snd(400,120,.2,'triangle',.16);kwik(.8)}if(p.hay){p.z=-44;p.vz=0}}
+  else if(!G.over||1){const n=dist(p.ax,p.ay),s=640*p.sp*(p.pow==='papryka'?1.5:1)/Math.max(1,n);if(!G.over){p.vx+=p.ax*s*dt;p.vy+=p.ay*s*dt}if(Math.abs(p.ax)>.15)p.f=Math.sign(p.ax)}
+  const fr=Math.exp(-(p.out?1:3.3)*dt);p.vx*=fr;p.vy*=fr;if(!p.hay){p.x+=p.vx*dt;p.y+=p.vy*dt}p.run=Math.min(1,dist(p.vx,p.vy)/90);
+  if(!p.out&&!G.over&&dist(p.x,p.y)>G.R+4){p.out=1;p.vz=230;const d=dist(p.x,p.y);p.vx+=p.x/d*150;p.vy+=p.y/d*150;const i=G.p.indexOf(p),w=G.p[1-i];G.over=1;G.ot=2.5;G.sc[1-i]++;hud();G.msg=p.n+' '+FALL[Math.floor(Math.random()*FALL.length)];G.mt=2.5;w.joy=1;snd(1500,300,.5,'sine',.13);try{navigator.vibrate?.(50)}catch{}}}
+ if(!a.out&&!b.out){const dx=b.x-a.x,dy=b.y-a.y,d=dist(dx,dy)||.01,mn=(a.r+b.r)*.92;if(d<mn){const nx=dx/d,ny=dy/d,ov=mn-d,M=a.m+b.m;a.x-=nx*ov*b.m/M;a.y-=ny*ov*b.m/M;b.x+=nx*ov*a.m/M;b.y+=ny*ov*a.m/M;
+   const rv=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rv>0){let j=1.75*rv*a.m*b.m/M;if(a.dash>0||b.dash>0)j+=130*Math.min(a.m,b.m);a.vx-=nx*j/a.m;a.vy-=ny*j/a.m;b.vx+=nx*j/b.m;b.vy+=ny*j/b.m;if(rv>70){bump();if(rv>190){kwik(.9+Math.random()*.3);shakeT=.18}puff((a.x+b.x)/2,(a.y+b.y)/2,24,['#fff','#ffe066'],rv>190?14:5,.8)}}}}
+ if(G.over&&(G.ot-=dt)<=0){const w=G.sc[0]>=3?0:G.sc[1]>=3?1:-1;if(w<0)round();else end(w)}}
+function end(w){const two=G.two,f=G.foe;tune();if(two){const n=G.p[w].n;show(n+' wygrywa!',['Trzy marchewki zdobyte. Druga świnka jest najedzona sianem i też zadowolona.'],[['Rewanż!',()=>begin(1)],['Menu',menu,1]],G.p[w].k,G.p[w].h);return}
+ if(w)return show(f.n+' wygrywa',['Twoja świnka zjadła trochę siana i ma dużo siły na rewanż.','Rada: gdy przeciwnik stoi przy krawędzi, biegnij na niego od środka i wciśnij Taran.'],[['Rewanż!',()=>begin(0)],['Menu',menu,1]],me.k,me.h,{hay:1,eat:1});
+ const nw=Math.min(5,Math.max(open,lvl+1)),fresh=nw>open;open=nw;save('czapki',open);const last=lvl===4;lvl=last?0:lvl+1;save('poziom',lvl);if(fresh)me.h=open,save('ja',me);
+ const gift=fresh?`Nowa czapka: ${HAT[open].toLowerCase()}! Świnka od razu ją przymierzyła.`:'';
+ show(last?'Mistrz poduszki!':'Wygrana!',[last?'Król Ogór oddaje poduszkę i ściska łapkę. Potem wszystkie świnki razem jedzą ogórka.':f.n+' gratuluje i pyta, czy podzielisz się marchewką.',gift].filter(Boolean),[[last?'Turniej od nowa':'Następny przeciwnik',()=>last?menu():meet()],['Menu',menu,1]],me.k,me.h)}
+const esc=t=>t.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+let demo=null;
+function show(t,ps,bs,k=0,h=0,o={},mid=''){G=null;$('hud').hidden=$('r1').hidden=$('r2').hidden=true;const p=$('panel');p.innerHTML=`<canvas id="show" width="540" height="300" aria-hidden="true"></canvas><h1 tabindex="-1">${esc(t)}</h1>${ps.map(x=>`<p>${esc(x)}</p>`).join('')}${mid}<div class="acts">${bs.map((b,i)=>`<button class="go${b[2]?' b':''}" id="b${i}">${b[0]}</button>`).join('')}</div>`;p.hidden=false;p.scrollTop=0;bs.forEach((b,i)=>$('b'+i).onclick=b[1]);demo={k,h,o};p.querySelector('h1').focus({preventScroll:true})}
+const meet=()=>show(`Runda ${lvl+1} z 5: ${FOE[lvl].n}`,[FOE[lvl].s,'Kto pierwszy zdobędzie trzy marchewki, ten wygrywa.'],[['Na poduszkę!',()=>begin(0)]],FOE[lvl].k,FOE[lvl].h,{mad:1});
+function menu(){show('Bitwa świnek morskich',['Przesuwaj palcem, żeby biegać. Taran wypycha przeciwnika z poduszki prosto w siano.'],[[lvl?`Turniej: runda ${lvl+1}`:'Turniej',meet],['Dwóch graczy',()=>show('Dwóch graczy',['Połóżcie telefon na stole i usiądźcie naprzeciwko siebie.','Każdy steruje palcem na swojej połowie ekranu i ma swój przycisk Taran. Na komputerze: strzałki i Enter oraz WASD i spacja.'],[['Na poduszkę!',()=>begin(1)]],me.k,me.h),1]],me.k,me.h,{},
+ `<input id="nm" maxlength="12" autocomplete="off" aria-label="Imię świnki" placeholder="Imię świnki"><div class="pick" id="coat">${COAT.map((q,i)=>`<button data-k="${i}" aria-label="Futerko ${i+1}" aria-pressed="${i===me.k}" style="background:linear-gradient(90deg,${q[0]} 55%,${q[1]} 55%)"></button>`).join('')}</div><div class="pick hat">${HAT.map((n,i)=>i<=open?`<button data-h="${i}" aria-pressed="${i===me.h}">${n}</button>`:i===open+1?'<button disabled>Nowa czapka za wygraną</button>':'').join('')}</div>`);
+ $('nm').value=me.n;$('nm').oninput=e=>{me.n=e.target.value;save('ja',me)};
+ $('panel').querySelectorAll('[data-k],[data-h]').forEach(b=>b.onclick=()=>{const q=b.dataset.k!==undefined?'k':'h';me[q]=+b.dataset[q];demo[q]=me[q];save('ja',me);$('panel').querySelectorAll(`[data-${q}]`).forEach(z=>z.setAttribute('aria-pressed',z===b));kwik()})}
+// widownia i siano
+const straw=Array.from({length:190},()=>[Math.random(),Math.random(),Math.random()*3.14,14+Math.random()*20,Math.random()]);
+function back(){c.fillStyle='#f2c652';c.fillRect(0,0,W,H);for(const[x,y,a,l,q]of straw){c.beginPath();c.moveTo(x*W,y*H);c.lineTo(x*W+Math.cos(a)*l,y*H+Math.sin(a)*l*.6);c.strokeStyle=q<.5?'#dfa92f':'#ffe08a';c.lineWidth=3;c.lineCap='round';c.stroke()}
+ const n=Math.ceil(W/74),e=G?.over?9:3;for(let q=0;q<n;q++){const j=Math.abs(Math.sin(T*(G?.over?9:2.2)+q*1.9))*e;for(const s of[0,1]){const y=s?H*.5+252+(q%2)*16:H*.5-205-(q%2)*14;at((q+.5)*W/n,y-j,()=>pig((q+s*2)%4,0,T,0),(q<n/2?1:-1)*.62,.62)}}}
+function arena(){const R=G?G.R:176,x=W/2,y=CY();E(x,y+58,R+30,(R+30)*Y,'#00000026');E(x,y+38,R+16,(R+16)*Y,'#0b625d');c.fillStyle='#0b625d';c.fillRect(x-R-16,y,2*R+32,38);E(x,y,R+16,(R+16)*Y,'#ef5a3c');E(x,y,R+4,(R+4)*Y,'#fff8e4');E(x,y,R-4,(R-4)*Y,'#1aa79f');
+ c.save();c.beginPath();c.ellipse(x,y,R-4,(R-4)*Y,0,0,7);c.clip();for(let q=0;q<12;q++){const a=q*.5236;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a+.2)*R*.6,y+Math.sin(a+.2)*R*.6*Y,x+Math.cos(a)*R,y+Math.sin(a)*R*Y);c.strokeStyle='#12857f';c.lineWidth=3;c.stroke()}c.restore();E(x,y,11,8,'#ffe066','#d9a91c',3)}
+const put=p=>{const x=W/2+p.x,y=CY()+p.y*Y,s=p.r/34,hop=p.joy&&G.over?Math.abs(Math.sin(T*10))*16:0;if(!p.out)E(x,y+4,38*s,11*s,'#00000030');if(p.pow&&!p.out)E(x,y+2,46*s,17*s,0,FOOD[p.pow].c,5);const q=p.dash>0?1.16:1;at(x,y+8-p.z-hop,()=>pig(p.k,p.h,T,p.hay?0:p.run,{hay:p.hay,eat:p.hay,dizzy:p.out&&!p.hay,mad:p.dash>0||p.ai}),p.f*s*q,s*(2-q),p.out&&!p.hay?T*9:0)};
+const say=(t,y,s,f='#3a2418',bg='#fff8e4')=>{c.font=`400 ${s}px "Lilita One",Nunito,sans-serif`;c.textAlign='center';const ws=t.split(' '),L=[''];for(const w of ws){const n=(L.at(-1)+' '+w).trim();if(c.measureText(n).width>Math.min(W,460)-60)L.push(w);else L[L.length-1]=n}const w=Math.max(...L.map(z=>c.measureText(z).width))+34,h=L.length*s*1.15+18;c.beginPath();c.roundRect(W/2-w/2,y-h/2,w,h,16);c.fillStyle=bg;c.fill();c.fillStyle=f;L.forEach((z,i)=>c.fillText(z,W/2,y-h/2+9+s*.92+i*s*1.15))};
+function draw(){c=main;c.save();if(shakeT>0)c.translate(Math.sin(T*90)*5,Math.cos(T*80)*4);back();if(!G){arena();c.restore();return}
+ const beh=p=>p.out&&p.y<0;G.p.filter(beh).forEach(put);arena();
+ for(const f of G.food){const x=W/2+f.x,y=CY()+f.y*Y;E(x,y+8,16,6,'#00000030');at(x,y-6-f.z+Math.sin(T*5)*3,FOOD[f.k].d,1.15)}
+ G.p.filter(p=>!beh(p)).sort((a,b)=>a.y-b.y).forEach(put);
+ for(const b of G.bits){c.globalAlpha=Math.min(1,b.l*(b.gas?.7:2));E(W/2+b.x,CY()+b.y*Y-b.z,b.gas?b.s*(2.4-b.l):b.s,b.gas?b.s*(2.4-b.l):b.s,b.c)}c.globalAlpha=1;
+ for(const s of Object.values(ST)){E(s.x0/k,s.y0/k,42,42,'#ffffff55');E(s.x/k,s.y/k,20,20,'#ffffffcc')}c.restore();
+ if(G.go>0)say(G.go<.35?'KWIK!':String(Math.ceil(G.go/.8)),CY()-16,54,'#fff','#ef5a3c');else if(G.mt>0)say(G.msg,CY()+(G.two?0:-230),23)}
+// sterowanie: palec to pad, na dwóch graczy ekran dzieli się na połowy
+const ST={},drop=i=>{delete ST[i];if(G?.p)G.p[i].ax=G.p[i].ay=0};
+cv.addEventListener('pointerdown',e=>{if(!G)return;e.preventDefault();const i=G.two&&e.clientY<innerHeight/2?1:0;if(ST[i])return;const b=cv.getBoundingClientRect();try{cv.setPointerCapture(e.pointerId)}catch{}ST[i]={id:e.pointerId,x0:e.clientX-b.left,y0:e.clientY-b.top,x:e.clientX-b.left,y:e.clientY-b.top}});
+cv.addEventListener('pointermove',e=>{for(const i in ST)if(ST[i].id===e.pointerId){const s=ST[i],b=cv.getBoundingClientRect(),dx=e.clientX-b.left-s.x0,dy=e.clientY-b.top-s.y0,d=Math.hypot(dx,dy),m=Math.min(1,46/(d||1));s.x=s.x0+dx*m;s.y=s.y0+dy*m}});
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{for(const i in ST)if(ST[i].id===e.pointerId)drop(i)});
+[['r1',0],['r2',1]].forEach(([b,i])=>{const e=$(b);e.addEventListener('pointerdown',v=>{v.preventDefault();e.classList.add('down');ram(i)});for(const n of['pointerup','pointercancel','pointerleave'])e.addEventListener(n,()=>e.classList.remove('down'));e.addEventListener('contextmenu',v=>v.preventDefault())});
+const key={},KM=[['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],['KeyA','KeyD','KeyW','KeyS']];
+addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return;if(/^Arrow|^Key[WASD]|Space|Enter/.test(e.code)&&e.target!==$('menu')){e.preventDefault();key[e.code]=1;if(!e.repeat){if(e.code==='Enter')ram(0);if(e.code==='Space')ram(G.two?1:0)}}});
+addEventListener('keyup',e=>delete key[e.code]);addEventListener('blur',()=>{for(const q in key)delete key[q]});
+const input=()=>{const v=q=>[(key[q[1]]?1:0)-(key[q[0]]?1:0),(key[q[3]]?1:0)-(key[q[2]]?1:0)];for(let i=0;i<(G.two?2:1);i++){const p=G.p[i],s=ST[i];let[x,y]=v(KM[i]);if(!G.two){const z=v(KM[1]);x=x||z[0];y=y||z[1]}if(s){x=(s.x-s.x0)/46;y=(s.y-s.y0)/46}if(!p.bot){p.ax=x;p.ay=y}}};
+$('menu').onclick=()=>{for(const i in ST)drop(i);menu()};
+let last=performance.now();
+function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;T+=dt;shakeT-=dt;if(G?.p){input();if(G.mt>0)G.mt-=dt;for(const b of G.bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(!b.gas)b.vz-=600*dt;b.l-=dt}G.bits=G.bits.filter(b=>b.l>0);step(dt);if(G)['r1','r2'].forEach((q,i)=>$(q).classList.toggle('wait',G.p[i].cd>0))}
+ draw();const s=$('show');if(s&&demo&&!$('panel').hidden){c=s.getContext('2d');c.clearRect(0,0,540,300);at(262,280,()=>pig(demo.k,demo.h,T,.5,demo.o),2.7,2.7*(1+Math.sin(T*5)*.025));c=main}requestAnimationFrame(loop)}
+new ResizeObserver(size).observe(cv);size();menu();requestAnimationFrame(loop);
+if(location.hash==='#test')window.gra={get G(){return G},ram,FOE,begin,lvl:n=>{lvl=n}};
+}
+</script></body></html>
